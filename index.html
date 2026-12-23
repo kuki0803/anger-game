@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收得回來嗎</title>
+<style>
+:root{--bg:#f1eef6;--card:#fff;--fg:#27212f;--mut:#645b70;--line:#cfc6da;--acc:#5b4b8a;--on:#fff;--hot:#b83b2e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#19161f;--card:#25202e;--fg:#ece8f2;--mut:#b3a9c1;--line:#453d55;--acc:#b6a4ee;--on:#1a1526;--hot:#ff8d7d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#19161f;--card:#25202e;--fg:#ece8f2;--mut:#b3a9c1;--line:#453d55;--acc:#b6a4ee;--on:#1a1526;--hot:#ff8d7d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0;letter-spacing:.08em}
+h2{font-size:1.25rem;margin:.2em 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}
+button{font:inherit;cursor:pointer;width:100%;text-align:left;margin-top:10px;padding:10px 14px;border:2px solid var(--acc);border-radius:8px;background:var(--card);color:var(--fg);touch-action:manipulation}
+button.main{background:var(--acc);color:var(--on);text-align:center}
+button.hot{border-color:var(--hot)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:12px}
+.mess{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;padding:0;list-style:none}
+.mess li{border:2px dashed var(--hot);border-radius:8px;padding:4px 10px}
+.circle{width:120px;height:120px;margin:16px auto;border-radius:50%;background:var(--acc);transform:scale(.55);transition:transform 6s ease-in-out}
+.circle.big{transform:scale(1);transition-duration:4s}
+.breath{display:flex;align-items:center;justify-content:center;gap:24px}
+#sec{font-size:3.5rem;font-weight:700;width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.circle{transition:none}}
+.note{color:var(--mut);font-size:.95rem}
+#zy{width:auto;margin:0}
+.z{display:inline-flex;align-items:center;white-space:nowrap;margin-right:.1em;vertical-align:middle}
+.z i{display:inline-flex;align-items:center;font-style:normal;font-weight:400;font-size:.44em;line-height:1.02;width:2em;margin-left:1px}
+.z i span{display:flex;flex-direction:column;align-items:center;width:1.1em}
+.z s{text-decoration:none}
+.z em{font-style:normal;width:.8em}
+body.zy{line-height:2.1;font-size:21px}
+.note{font-size:1rem}
+body.zy h1{letter-spacing:0;font-size:1.6rem}
+</style>
+</head>
+<body>
+<main>
+<h1>收得回來嗎</h1>
+<p class="note">生氣沒有錯。可是發出去的脾氣，要自己收拾。</p>
+<button id="zy">注音：關</button>
+<div id="app" aria-live="polite"></div>
+<p class="note">如果有人打你、威脅你，或你很想傷害自己或別人，請馬上告訴大人。</p>
+</main>
+<script>
+// m：爆發後留下的東西 [名稱, 修復方法, 花費時間, 能否完全復原]
+const EV=[
+{t:"排隊時，有人插到你前面。",bad:"用力推他",good:"說：「我排在這裡，請你到後面。」",r:"他嘀咕一聲，走到後面去了。",m:[["同學跌倒擦傷","陪他去健康中心",3,false],["全班隊伍亂掉","幫忙重新排隊",1,true]]},
+{t:"畫了很久的圖，被同學不小心打翻水弄濕。",bad:"把他的鉛筆盒摔到地上",good:"說：「我很難過，請幫我一起擦。」",r:"他趕快道歉，和你一起擦。",m:[["散落一地的文具","一枝一枝撿起來",2,true],["摔裂的鉛筆盒","道歉並想辦法賠償",3,false],["同學不敢靠近你","聽他說，再道歉",2,false]]},
+{t:"分組時，大家不採用你的點子。",bad:"把海報撕掉",good:"說：「可以聽我講完理由嗎？」",r:"組員聽完，用了你一半的點子。",m:[["撕破的海報","把海報黏好重畫",3,false],["組員很生氣","向組員道歉",2,true]]},
+{t:"回到家，媽媽叫你先寫功課，不能玩遊戲。",bad:"大吼並用力甩門",good:"說：「我想先休息十分鐘，再開始寫。」",r:"媽媽想了想，幫你設了十分鐘鬧鐘。",m:[["媽媽很傷心","冷靜後好好道歉",2,false],["門邊掉下來的相框","小心地收拾，請大人幫忙",2,true]]},
+{t:"弟弟沒問就拿走你的模型。",bad:"搶回來，把他的積木推倒",good:"說：「這是我的，想看要先問我。」",r:"弟弟把模型還你，問可不可以一起看。",m:[["倒掉的積木城堡","陪弟弟重新蓋",3,false],["弟弟大哭","安慰他",1,true],["斷掉的模型零件","自己黏回去",2,false]]}];
+const app=document.getElementById("app");
+let i,time,heat,mess,scar,calm,blow,timer;
+function view(html,binds){clearTimeout(timer);app.innerHTML=html;(binds||[]).forEach(([id,f])=>document.getElementById(id).onclick=f);zyMark();scrollTo(0,0)}
+const hud=()=>`<div class="bar"><span>第 ${i+1} 件事，共 ${EV.length} 件</span><span>收拾時間：<b>${time}</b> 格</span><span>火氣：${"🔥".repeat(heat)||"平靜"}</span></div>`;
+function start(){i=0;time=12;heat=1;mess=[];scar=0;calm=0;blow=0;event()}
+function intro(){view(`<div class="card"><p>你會遇到 ${EV.length} 件讓人生氣的事。發脾氣很快，但弄壞的東西和傷到的心，要花「收拾時間」處理。</p><p><b>全部只有 12 格時間。</b>火氣越高，越難忍住。</p><button class="main" id="go">開始</button></div>`,[["go",start]])}
+function event(){
+ if(i>=EV.length)return end();
+ heat=Math.min(3,heat+1);
+ const e=EV[i];
+ view(`${hud()}<div class="card"><h2>${e.t}</h2><button class="hot" id="bad">${e.bad}</button><button id="breath">先停下來，深呼吸</button><button id="say" ${heat>=3?"disabled":""}>${e.good}</button>${heat>=3?'<p class="note">火氣太高，現在說不出好話。先讓自己降溫。</p>':""}</div>`,[["bad",explode],["breath",()=>breathe(0)],["say",()=>speak(false)]]);
+}
+function breathe(n){
+ if(n>=3){heat=1;return view(`${hud()}<div class="card"><h2>火氣降下來了</h2><p>事情還在，但你可以選擇怎麼說。</p><button class="main" id="say">${EV[i].good}</button><button class="hot" id="bad">還是要${EV[i].bad}</button></div>`,[["say",()=>speak(true)],["bad",explode]])}
+ view(`${hud()}<div class="card"><h2>第 ${n+1} 次呼吸，共 3 次</h2><p id="word">吸氣 4 秒……</p><div class="breath"><div class="circle" id="c"></div><div id="sec" aria-live="off">1</div></div><button id="next" disabled>呼完了</button></div>`,[["next",()=>breathe(n+1)]]);
+ const c=document.getElementById("c");c.getBoundingClientRect();c.classList.add("big");
+ let t=0;const tick=()=>{t++;
+  if(t===4){c.classList.remove("big");document.getElementById("word").textContent="慢慢呼氣 6 秒……";zyMark()}
+  if(t===10){document.getElementById("next").disabled=false;return}
+  document.getElementById("sec").textContent=t<4?t+1:t-3;timer=setTimeout(tick,1000)};
+ timer=setTimeout(tick,1000);
+}
+function speak(breathed){
+ calm++;if(breathed)heat=1;
+ view(`${hud()}<div class="card"><h2>${EV[i].r}</h2><p>沒有東西需要收拾。</p><button class="main" id="n">下一件事</button></div>`,[["n",()=>{i++;event()}]]);
+}
+function explode(){
+ blow++;heat=0;
+ mess.push(...EV[i].m.map(x=>({n:x[0],fix:x[1],c:x[2],full:x[3]})));
+ clean(`你${EV[i].bad.replace("他","對方")}了。氣消了一下，接著看看四周。`);
+}
+function clean(msg){
+ view(`${hud()}<div class="card"><h2>${msg}</h2>${mess.length?`<p>要現在收拾哪一個？沒收的會留到後面。</p>${mess.map((x,k)=>`<button id="f${k}" ${x.c>time?"disabled":""}>${x.n}：${x.fix}（${x.c} 格）</button>`).join("")}`:"<p>能收拾的都處理了。</p>"}<button class="main" id="n">${mess.length?"先這樣，下一件事":"下一件事"}</button></div>`,
+ [...mess.map((x,k)=>["f"+k,x.c>time?()=>{}:()=>{time-=x.c;mess.splice(k,1);if(!x.full)scar++;clean(x.full?`「${x.n}」收拾好了。`:`你盡力了，但「${x.n}」留下了痕跡。`)}]),["n",()=>{i++;if(mess.length)heat=2;event()}]]);
+}
+function end(){
+ const [t,p]=!blow?["沒有要收的殘局","你每次都在爆發前找到別的辦法。生氣還是可以說出來。"]:!mess.length?["收完了，但花了很多力氣",scar?`有 ${scar} 件事修不回原本的樣子。下次可以早一點停下來。`:"這次都補救回來了。下次可以早一點停下來。"]:["還有殘局沒收","時間用完或被放著了。可以找大人幫忙一起處理。"];
+ view(`<div class="card"><h2>${t}</h2><p>${p}</p><p>好好說出來：${calm} 次<br>發脾氣：${blow} 次<br>剩下時間：${time} 格<br>留下痕跡：${scar} 件</p>${mess.length?`<ul class="mess">${mess.map(x=>`<li>${x.n}</li>`).join("")}</ul>`:""}<button class="main" id="quiz">做三題練習</button></div>`,[["quiz",()=>quiz(0,[])]]);
+}
+const QS=[
+{q:"哪一樣最難收回來？",a:[["傷到別人的心","道歉是好的開始，也要給對方時間。"],["讓別人受傷","先找大人幫忙照顧對方，安全最重要。"],["別人對我的信任","說到做到，信任可以慢慢累積。"],["弄壞別人心愛的東西","誠實告訴對方，再一起想怎麼補救。"]]},
+{q:"下次快要生氣時，你的身體會有什麼感覺？",a:[["臉和耳朵熱熱的","發現熱熱的，就是提醒自己停一下。"],["心臟跳很快","可以慢慢吐氣，陪心跳慢下來。"],["拳頭或肩膀緊緊的","試著把手打開，肩膀放下來。"],["肚子悶、想哭或說不出話","這也是身體的訊號，可以請大人等你一下。"]]},
+{q:"你想先做哪一件事讓自己停下來？",a:[["慢慢深呼吸三次","很好，呼氣可以慢一點。"],["走到安靜的地方","記得先跟老師或家人說一聲。"],["在心裡從一數到十","很好，數完再決定要說什麼。"],["告訴信任的人「我需要幫忙」","開口求助很勇敢。"]]}];
+function quiz(n,picks){
+ if(n>=QS.length)return view(`<div class="card"><h2>我的冷靜約定</h2><p>我覺得最難收回來的是：<b>${picks[0]}</b></p><p>當我發現<b>${picks[1]}</b>，我會<b>${picks[2]}</b>。</p><p class="note">可以把這句話抄在聯絡簿上。</p><button id="redo">重新選擇</button><button class="main" id="again">再玩一次</button></div>`,[["redo",()=>quiz(0,[])],["again",start]]);
+ const Q=QS[n];
+ view(`<div class="card"><p class="note">第 ${n+1} 題，共 3 題。沒有標準答案，選最像你的。</p><h2>${Q.q}</h2>${Q.a.map((x,k)=>`<button id="a${k}">${x[0]}</button>`).join("")}</div>`,Q.a.map((x,k)=>["a"+k,()=>view(`<div class="card"><h2>${x[0]}</h2><p>${x[1]}</p><button class="main" id="n">${n<2?"下一題":"看我的冷靜約定"}</button></div>`,[["n",()=>quiz(n+1,[...picks,x[0]])]])]));
+}
+const ZD={"秒": "ㄇㄧㄠˇ", "一": "ㄧ", "三": "ㄙㄢ", "上": "ㄕㄤˋ", "下": "ㄒㄧㄚˋ", "不": "ㄅㄨˋ", "並": "ㄅㄧㄥˋ", "中": "ㄓㄨㄥ", "久": "ㄐㄧㄡˇ", "也": "ㄧㄝˇ", "亂": "ㄌㄨㄢˋ", "了": "˙ㄌㄜ", "事": "ㄕˋ", "什": "ㄕㄣˊ", "人": "ㄖㄣˊ", "他": "ㄊㄚ", "以": "ㄧˇ", "件": "ㄐㄧㄢˋ", "任": "ㄖㄣˋ", "伍": "ㄨˇ", "休": "ㄒㄧㄡ", "但": "ㄉㄢˋ", "住": "ㄓㄨˋ", "你": "ㄋㄧˇ", "信": "ㄒㄧㄣˋ", "來": "ㄌㄞˊ", "修": "ㄒㄧㄡ", "個": "˙ㄍㄜ", "倒": "ㄉㄠˇ", "做": "ㄗㄨㄛˋ", "停": "ㄊㄧㄥˊ", "健": "ㄐㄧㄢˋ", "傷": "ㄕㄤ", "像": "ㄒㄧㄤˋ", "償": "ㄔㄤˊ", "先": "ㄒㄧㄢ", "全": "ㄑㄩㄢˊ", "共": "ㄍㄨㄥˋ", "具": "ㄐㄩˋ", "再": "ㄗㄞˋ", "冷": "ㄌㄥˇ", "出": "ㄔㄨ", "分": "ㄈㄣ", "別": "ㄅㄧㄝˊ", "到": "ㄉㄠˋ", "前": "ㄑㄧㄢˊ", "剩": "ㄕㄥˋ", "力": "ㄌㄧˋ", "功": "ㄍㄨㄥ", "助": "ㄓㄨˋ", "勇": "ㄩㄥˇ", "十": "ㄕˊ", "半": "ㄅㄢˋ", "原": "ㄩㄢˊ", "去": "ㄑㄩˋ", "受": "ㄕㄡˋ", "口": "ㄎㄡˇ", "句": "ㄐㄩˋ", "只": "ㄓˇ", "叫": "ㄐㄧㄠˋ", "可": "ㄎㄜˇ", "同": "ㄊㄨㄥˊ", "名": "ㄇㄧㄥˊ", "吐": "ㄊㄨˇ", "向": "ㄒㄧㄤˋ", "否": "ㄈㄡˇ", "吸": "ㄒㄧ", "吼": "ㄏㄡˇ", "告": "ㄍㄠˋ", "周": "ㄓㄡ", "呼": "ㄏㄨ", "和": "ㄏㄢˋ", "咕": "ㄍㄨ", "員": "ㄩㄢˊ", "哪": "ㄋㄚˇ", "哭": "ㄎㄨ", "問": "ㄨㄣˋ", "嗎": "˙ㄇㄚ", "嘀": "ㄉㄧˊ", "四": "ㄙˋ", "回": "ㄏㄨㄟˊ", "圖": "ㄊㄨˊ", "在": "ㄗㄞˋ", "地": "ㄉㄧˋ", "型": "ㄒㄧㄥˊ", "城": "ㄔㄥˊ", "堡": "ㄅㄠˇ", "報": "ㄅㄠˋ", "壞": "ㄏㄨㄞˋ", "多": "ㄉㄨㄛ", "大": "ㄉㄚˋ", "太": "ㄊㄞˋ", "好": "ㄏㄠˇ", "如": "ㄖㄨˊ", "始": "ㄕˇ", "威": "ㄨㄟ", "媽": "ㄇㄚ", "子": "˙ㄗ", "學": "ㄒㄩㄝˊ", "安": "ㄢ", "完": "ㄨㄢˊ", "定": "ㄉㄧㄥˋ", "害": "ㄏㄞˋ", "家": "ㄐㄧㄚ", "實": "ㄕˊ", "寫": "ㄒㄧㄝˇ", "對": "ㄉㄨㄟˋ", "小": "ㄒㄧㄠˇ", "就": "ㄐㄧㄡˋ", "局": "ㄐㄩˊ", "己": "ㄐㄧˇ", "師": "ㄕ", "幫": "ㄅㄤ", "平": "ㄆㄧㄥˊ", "康": "ㄎㄤ", "弄": "ㄋㄨㄥˋ", "弟": "ㄉㄧˋ", "很": "ㄏㄣˇ", "後": "ㄏㄡˋ", "得": "˙ㄉㄜ", "從": "ㄘㄨㄥˊ", "復": "ㄈㄨˋ", "心": "ㄒㄧㄣ", "忍": "ㄖㄣˇ", "忙": "ㄇㄤˊ", "快": "ㄎㄨㄞˋ", "怎": "ㄗㄣˇ", "息": "ㄒㄧˊ", "悶": "ㄇㄣˋ", "情": "ㄑㄧㄥˊ", "想": "ㄒㄧㄤˇ", "愛": "ㄞˋ", "感": "ㄍㄢˇ", "慢": "ㄇㄢˋ", "慰": "ㄨㄟˋ", "我": "ㄨㄛˇ", "或": "ㄏㄨㄛˋ", "戲": "ㄒㄧˋ", "手": "ㄕㄡˇ", "打": "ㄉㄚˇ", "找": "ㄓㄠˇ", "抄": "ㄔㄠ", "把": "ㄅㄚˇ", "拳": "ㄑㄩㄢˊ", "拾": "ㄕˊ", "拿": "ㄋㄚˊ", "掉": "ㄉㄧㄠˋ", "排": "ㄆㄞˊ", "採": "ㄘㄞˇ", "接": "ㄐㄧㄝ", "推": "ㄊㄨㄟ", "提": "ㄊㄧˊ", "插": "ㄔㄚ", "搶": "ㄑㄧㄤˇ", "摔": "ㄕㄨㄞ", "撕": "ㄙ", "撿": "ㄐㄧㄢˇ", "擇": "ㄗㄜˊ", "擦": "ㄘㄚ", "收": "ㄕㄡ", "放": "ㄈㄤˋ", "救": "ㄐㄧㄡˋ", "敢": "ㄍㄢˇ", "散": "ㄙㄢˋ", "數": "ㄕㄨˇ", "文": "ㄨㄣˊ", "新": "ㄒㄧㄣ", "斷": "ㄉㄨㄢˋ", "方": "ㄈㄤ", "早": "ㄗㄠˇ", "時": "ㄕˊ", "是": "ㄕˋ", "最": "ㄗㄨㄟˋ", "會": "ㄏㄨㄟˋ", "有": "ㄧㄡˇ", "木": "ㄇㄨˋ", "本": "ㄅㄣˇ", "朵": "ㄉㄨㄛˇ", "東": "ㄉㄨㄥ", "果": "ㄍㄨㄛˇ", "枝": "ㄓ", "格": "ㄍㄜˊ", "框": "ㄎㄨㄤ", "案": "ㄢˋ", "標": "ㄅㄧㄠ", "模": "ㄇㄛˊ", "樣": "ㄧㄤˋ", "次": "ㄘˋ", "歉": "ㄑㄧㄢˋ", "殘": "ㄘㄢˊ", "每": "ㄇㄟˇ", "氣": "ㄑㄧˋ", "水": "ㄕㄨㄟˇ", "求": "ㄑㄧㄡˊ", "決": "ㄐㄩㄝˊ", "沒": "ㄇㄟˊ", "法": "ㄈㄚˇ", "海": "ㄏㄞˇ", "消": "ㄒㄧㄠ", "深": "ㄕㄣ", "準": "ㄓㄨㄣˇ", "溫": "ㄨㄣ", "濕": "ㄕ", "火": "ㄏㄨㄛˇ", "照": "ㄓㄠˋ", "熱": "ㄖㄜˋ", "爆": "ㄅㄠˋ", "玩": "ㄨㄢˊ", "班": "ㄅㄢ", "現": "ㄒㄧㄢˋ", "理": "ㄌㄧˇ", "生": "ㄕㄥ", "用": "ㄩㄥˋ", "甩": "ㄕㄨㄞˇ", "由": "ㄧㄡˊ", "留": "ㄌㄧㄡˊ", "畫": "ㄏㄨㄚˋ", "當": "ㄉㄤ", "痕": "ㄏㄣˊ", "發": "ㄈㄚ", "的": "˙ㄉㄜ", "盒": "ㄏㄜˊ", "盡": "ㄐㄧㄣˋ", "相": "ㄒㄧㄤˋ", "看": "ㄎㄢˋ", "破": "ㄆㄛˋ", "稱": "ㄔㄥ", "積": "ㄐㄧ", "第": "ㄉㄧˋ", "筆": "ㄅㄧˇ", "等": "ㄉㄥˇ", "答": "ㄉㄚˊ", "簿": "ㄅㄨˋ", "約": "ㄩㄝ", "累": "ㄌㄟˋ", "組": "ㄗㄨˇ", "絡": "ㄌㄨㄛˋ", "給": "ㄍㄟˇ", "緊": "ㄐㄧㄣˇ", "練": "ㄌㄧㄢˋ", "習": "ㄒㄧˊ", "翻": "ㄈㄢ", "老": "ㄌㄠˇ", "耳": "ㄦˇ", "聯": "ㄌㄧㄢˊ", "聲": "ㄕㄥ", "聽": "ㄊㄧㄥ", "肚": "ㄉㄨˋ", "肩": "ㄐㄧㄢ", "能": "ㄋㄥˊ", "脅": "ㄒㄧㄝˊ", "脾": "ㄆㄧˊ", "膀": "ㄅㄤˇ", "臉": "ㄌㄧㄢˇ", "臟": "ㄗㄤˋ", "自": "ㄗˋ", "花": "ㄏㄨㄚ", "落": "ㄌㄨㄛˋ", "著": "˙ㄓㄜ", "蓋": "ㄍㄞˋ", "處": "ㄔㄨˇ", "號": "ㄏㄠˋ", "被": "ㄅㄟˋ", "裂": "ㄌㄧㄝˋ", "補": "ㄅㄨˇ", "裡": "ㄌㄧˇ", "西": "ㄒㄧ", "要": "ㄧㄠˋ", "覺": "ㄐㄩㄝˊ", "訊": "ㄒㄩㄣˋ", "記": "ㄐㄧˋ", "設": "ㄕㄜˋ", "訴": "ㄙㄨˋ", "試": "ㄕˋ", "話": "ㄏㄨㄚˋ", "誠": "ㄔㄥˊ", "說": "ㄕㄨㄛ", "課": "ㄎㄜˋ", "請": "ㄑㄧㄥˇ", "講": "ㄐㄧㄤˇ", "讓": "ㄖㄤˋ", "費": "ㄈㄟˋ", "賠": "ㄆㄟˊ", "走": "ㄗㄡˇ", "起": "ㄑㄧˇ", "越": "ㄩㄝˋ", "趕": "ㄍㄢˇ", "跌": "ㄉㄧㄝˊ", "跟": "ㄍㄣ", "跡": "ㄐㄧ", "跳": "ㄊㄧㄠˋ", "身": "ㄕㄣ", "辦": "ㄅㄢˋ", "近": "ㄐㄧㄣˋ", "這": "ㄓㄜˋ", "遇": "ㄩˋ", "遊": "ㄧㄡˊ", "過": "ㄍㄨㄛˋ", "道": "ㄉㄠˋ", "選": "ㄒㄩㄢˇ", "還": "ㄏㄞˊ", "邊": "ㄅㄧㄢ", "部": "ㄅㄨˋ", "都": "ㄉㄡ", "醒": "ㄒㄧㄥˇ", "重": "ㄔㄨㄥˊ", "鉛": "ㄑㄧㄢ", "錯": "ㄘㄨㄛˋ", "鐘": "ㄓㄨㄥ", "門": "ㄇㄣˊ", "開": "ㄎㄞ", "間": "ㄐㄧㄢ", "降": "ㄐㄧㄤˋ", "陪": "ㄆㄟˊ", "隊": "ㄉㄨㄟˋ", "難": "ㄋㄢˊ", "零": "ㄌㄧㄥˊ", "需": "ㄒㄩ", "靜": "ㄐㄧㄥˋ", "靠": "ㄎㄠˋ", "面": "ㄇㄧㄢˋ", "頭": "ㄊㄡˊ", "題": "ㄊㄧˊ", "顧": "ㄍㄨˋ", "馬": "ㄇㄚˇ", "體": "ㄊㄧˇ", "高": "ㄍㄠ", "鬧": "ㄋㄠˋ", "麼": "˙ㄇㄜ", "黏": "ㄋㄧㄢˊ", "點": "ㄉㄧㄢˇ"},ZW={"媽媽": "ㄇㄚ ˙ㄇㄚ", "弟弟": "ㄉㄧˋ ˙ㄉㄧ", "看看": "ㄎㄢˋ ˙ㄎㄢ", "耳朵": "ㄦˇ ˙ㄉㄨㄛ", "重要": "ㄓㄨㄥˋ ㄧㄠˋ", "累積": "ㄌㄟˇ ㄐㄧ", "心地": "ㄒㄧㄣ ˙ㄉㄜ", "還你": "ㄏㄨㄢˊ ㄋㄧˇ"};
+let zy=false;
+const zyRe=new RegExp(Object.keys(ZW).join("|")+"|[\\u4e00-\\u9fff]","g");
+function zyCell(ch,z){const n=document.createElement("span");n.className="z";const b=document.createElement("i");b.setAttribute("aria-hidden","true");
+ const light=z[0]==="˙",tone=/[ˊˇˋ]$/.test(z)?z.slice(-1):"",body=z.replace(/[˙ˊˇˋ]/g,"");
+ b.innerHTML=`<span>${light?"<s>˙</s>":""}${[...body].map(x=>`<s>${x}</s>`).join("")}</span><em>${tone}</em>`;n.append(ch,b);return n}
+function zyMark(){
+ if(!zy)return;
+ const w=document.createTreeWalker(document.querySelector("main"),NodeFilter.SHOW_TEXT),list=[];
+ while(w.nextNode()){const t=w.currentNode;if(!t.parentElement.closest(".z,#zy")&&/[\u4e00-\u9fff]/.test(t.data))list.push(t)}
+ for(const t of list){const box=document.createElement("span");let last=0;
+  for(const m of t.data.matchAll(zyRe)){box.append(t.data.slice(last,m.index));const zs=ZW[m[0]]?ZW[m[0]].split(" "):[ZD[m[0]]];[...m[0]].forEach((c,k)=>box.append(zs[k]?zyCell(c,zs[k]):c));last=m.index+m[0].length}
+  box.append(t.data.slice(last));t.replaceWith(box)}
+}
+document.getElementById("zy").onclick=()=>{zy=!zy;try{localStorage.setItem("zy",zy?"1":"")}catch(e){}
+ zyApply()};
+function zyApply(){document.body.classList.toggle("zy",zy);document.getElementById("zy").textContent="注音："+(zy?"開":"關");
+ if(zy)zyMark();else document.querySelectorAll(".z").forEach(n=>n.replaceWith(n.firstChild))}
+try{zy=!!localStorage.getItem("zy")}catch(e){}
+zyApply();
+intro();
+</script>
+</body>
+</html>
